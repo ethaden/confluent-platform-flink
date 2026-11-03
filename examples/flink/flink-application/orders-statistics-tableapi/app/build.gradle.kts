@@ -10,8 +10,8 @@ import com.github.benmanes.gradle.versions.updates.DependencyUpdatesTask
 plugins {
     // Apply the application plugin to add support for building a CLI application in Java.
     application
-    id("com.github.ben-manes.versions") version "0.54.0"
-    id("com.gradleup.shadow") version "9.6.0"
+    id("com.github.ben-manes.versions") version "0.67.0"
+    id("com.gradleup.shadow") version "9.6.1"
 }
 
 repositories {
