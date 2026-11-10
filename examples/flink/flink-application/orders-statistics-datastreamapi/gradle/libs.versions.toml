@@ -1,0 +1,19 @@
+[versions]
+junit-jupiter = "6.1.3"
+junit-platform-launcher = "6.1.3"
+slf4j = "2.0.20"
+log4j = "1.2.17"
+flink = "2.3.0"
+flink-connector-kafka = "5.0.0-2.2"
+confluent = "8.4.1"
+
+[libraries]
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit-jupiter" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junit-platform-launcher" }
+slf4j = { module = "org.slf4j:slf4j-log4j12", version.ref = "slf4j" }
+log4j = { module = "log4j:log4j", version.ref = "log4j" }
+flink-streaming = { module = "org.apache.flink:flink-streaming-java", version.ref = "flink" }
+flink-clients = { module = "org.apache.flink:flink-clients", version.ref = "flink" }
+flink-connector-base = { module = "org.apache.flink:flink-connector-base", version.ref = "flink" }
+flink-connector-kafka = { module = "org.apache.flink:flink-connector-kafka", version.ref = "flink-connector-kafka" }
+kafka-avro-serializer = { module = "io.confluent:kafka-avro-serializer", version.ref = "confluent" }

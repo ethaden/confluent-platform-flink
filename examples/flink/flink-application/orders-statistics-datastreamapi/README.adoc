@@ -1,0 +1,25 @@
+= Orders statistics with the Flink DataStream API
+
+This application mirrors the Table API example: it reads the `orders` topic, uses `ordertime` as event time, calculates minimum, maximum, and mean `orderunits` over one-hour windows sliding every minute, and writes the results to `orders-statistics-last-hour`.
+
+== Build
+
+Run:
+
+```console
+./gradlew build
+```
+
+The shaded application JAR is `app/build/libs/app-all.jar`.
+
+Upload the JAR to the `myenv` CMF environment as the artifact `orders-statistics-datastreamapi`, then create the application using the provided JSON:
+
+```console
+confluent flink application create flink-application-orders-statistics-datastreamapi.json --environment myenv --url http://flink
+```
+
+The JSON refers to the artifact using `cmf://myenv/orders-statistics-datastreamapi`.
+
+== Development
+
+Run tests and build the application with `./gradlew build`. The Gradle setup follows the sibling Table API example and keeps Flink runtime libraries as `compileOnly` dependencies.
