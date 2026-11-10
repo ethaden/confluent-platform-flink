@@ -1,5 +1,5 @@
 # Create a kubernetes cluster in Docker (using standard registries directly from the internet)
-kind create cluster --config=kubernetes/kind-cluster.yaml
+kind create cluster --config=kubernetes/kind-cluster.yaml || exit 1
 # Alternatively, use an image mirror instead (e.g. if governance policies block you from using the internet directly).
 # Comment the previous `kind create ...` line and uncomment the line `kind create cluster --config=kubernetes/kind-cluster-with-local-image-registry.yaml` below.
 # Then you need to update two things: First, the `kind` command must pull its base image from the mirror.
@@ -17,9 +17,19 @@ kind create cluster --config=kubernetes/kind-cluster.yaml
 # TODO: Please uncomment both the `export KIND_MIRROR_IMAGE`and `kind create` lines below.
 # Update the URL to point to your real container image mirror for docker.io.
 # NOTE: The base images used by kind (e.g. coredns) are included in kind directly. They are NOT pulled from the internet.
-# NOTE: In the next line we assume our image mirror (e.g. nexus) is listening for requests for images from docker.io on locahost, Port 15001
-#export KIND_MIRROR_IMAGE=localhost:15001/kindest/node:v1.37.0
-#kind create cluster --config=kubernetes/kind-cluster-with-local-image-registry.yaml --image $KIND_MIRROR_IMAGE
+# NOTE: In the next line we assume our image mirror (e.g. nexus) is listening for requests for images from docker.io on the Docker host, Port 15001
+#export KIND_MIRROR_IMAGE=${EXPOSED_HOST}:15001/kindest/node:v1.37.0
+#kind create cluster --config=kubernetes/kind-cluster-with-local-image-registry.yaml --image $KIND_MIRROR_IMAGE || exit 1
+
+if [[ "${REMOTE_CONTAINERS:-}" == "true" ]]; then
+  KIND_KUBECONFIG_CLUSTER=$(kubectl config view --minify -o jsonpath='{.clusters[0].name}') || exit 1
+  KIND_API_SERVER=$(kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}') || exit 1
+  KIND_TLS_SERVER_NAME="${KIND_API_SERVER#https://}"
+  KIND_TLS_SERVER_NAME="${KIND_TLS_SERVER_NAME%:*}"
+  kubectl config set-cluster "$KIND_KUBECONFIG_CLUSTER" \
+    --server="https://docker.internal:${KIND_API_SERVER##*:}" \
+    --tls-server-name="$KIND_TLS_SERVER_NAME" || exit 1
+fi
 
 # Install nginx as ingress controller
 #kubectl apply -f https://kind.sigs.k8s.io/examples/ingress/deploy-ingress-nginx.yaml

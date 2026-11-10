@@ -4,6 +4,11 @@
   "build": {
     "dockerfile": "Dockerfile"
   },
+  "runArgs": [
+    "--add-host=docker.internal:host-gateway",
+    "--add-host=s3storage:host-gateway",
+    "--add-host=flink:host-gateway"
+  ],
   "features": {
     "ghcr.io/devcontainers/features/common-utils:2.7.1": {
       "configureZshAsDefaultShell": true
