@@ -4,7 +4,7 @@ plugins {
     id("java-application-conventions")
     id("kafka-java-conventions")
     id("com.github.davidmc24.gradle.plugin.avro") version "1.9.1"
-    id("com.github.ben-manes.versions") version "0.67.0"
+    id("io.github.ben-manes.versions") version "0.67.0"
 }
 
 val avroVersion = "1.12.2"

@@ -16,6 +16,7 @@ Submit the app with a reasonable name:
 confluent TODO...
 ```
 
+Refer to the uploaded Jar using a `cmf://` URL in your json description.
 
 == Development
 

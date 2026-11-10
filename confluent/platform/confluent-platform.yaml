@@ -93,7 +93,7 @@ spec:
     resources:
       requests:
         cpu: 200m
-        memory: 512Mi
+        memory: 1Gi
     podSecurityContext:
       fsGroup: 1000
       runAsUser: 1000
