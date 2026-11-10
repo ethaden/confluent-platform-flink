@@ -7,6 +7,9 @@
   "runArgs": [
     "--add-host=docker.internal:host-gateway",
     "--add-host=s3storage:host-gateway",
+    "--add-host=mds:host-gateway",
+    "--add-host=schemaregistry:host-gateway",
+    "--add-host=prometheus:host-gateway",
     "--add-host=flink:host-gateway"
   ],
   "features": {
