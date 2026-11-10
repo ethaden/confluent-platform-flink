@@ -48,9 +48,9 @@ kubectl get pods
 
 If this setup needs to be used in a restricted environment where container images cannot be used directly but only through a proxy, please edit `start.sh` and enable the aliases pointing all requests to your enterprise image registry instead of the original sources.
 
-We need to distinguish two things: First, the `kind` cluster is bootstrapped by using an image called `kindest/node:v1.35.0` in docker. The version number might differ, please check by running `kind version`.
+We need to distinguish two things: First, the `kind` cluster is bootstrapped by using an image called `kindest/node:v1.37.0` in docker. The version number might differ, please check by running `kind version`.
 
-When setting up kind initially, the image `kindest/node:v1.35.0` needs to be available in the container image mirror registry.
+When setting up kind initially, the image `kindest/node:v1.37.0` needs to be available in the container image mirror registry.
 
 Update the `start.sh`. file to 
 
@@ -63,7 +63,7 @@ Make sure you have all images in that enterprise image repository.
 Alternatively, you can run commands directly in a kubernetes pod which is deleted once you log out. This option is useful if you do not have the Kafka tools installed on your local machine.
 
 ```console
-kubectl run kafka-cli -i --tty --image=docker.io/confluentinc/cp-server:8.2.2 -
+kubectl run kafka-cli -i --tty --image=docker.io/confluentinc/cp-server:8.4.1 -
 -restart=Never --rm -- bash
 ```
 

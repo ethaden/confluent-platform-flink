@@ -3,6 +3,6 @@ plugins {
 }
 
 dependencies {
-    implementation("org.apache.kafka:kafka-clients:8.3.0-ce")
-    implementation("io.confluent:kafka-streams-avro-serde:8.3.0")
+    implementation("org.apache.kafka:kafka-clients:8.4.1-ce")
+    implementation("io.confluent:kafka-streams-avro-serde:8.4.1")
 }

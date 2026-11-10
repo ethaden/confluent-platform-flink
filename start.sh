@@ -18,7 +18,7 @@ kind create cluster --config=kubernetes/kind-cluster.yaml
 # Update the URL to point to your real container image mirror for docker.io.
 # NOTE: The base images used by kind (e.g. coredns) are included in kind directly. They are NOT pulled from the internet.
 # NOTE: In the next line we assume our image mirror (e.g. nexus) is listening for requests for images from docker.io on locahost, Port 15001
-#export KIND_MIRROR_IMAGE=localhost:15001/kindest/node:v1.35.0
+#export KIND_MIRROR_IMAGE=localhost:15001/kindest/node:v1.37.0
 #kind create cluster --config=kubernetes/kind-cluster-with-local-image-registry.yaml --image $KIND_MIRROR_IMAGE
 
 # Install nginx as ingress controller
@@ -32,15 +32,15 @@ helm repo add confluentinc https://packages.confluent.io/helm
 helm repo add jetstack https://charts.jetstack.io --force-update
 helm repo update
 
-# Optional: Pin Helm versions
-export HELM_VERSION_FLAG_TRAEFIK="--version 41.0.2"
-export HELM_VERSION_FLAG_RUSTFS="--version 0.10.0"
-export HELM_VERSION_FLAG_CERTMANAGER="--version v1.21.0"
-export HELM_VERSION_FLAG_CONFLUENT_FOR_KUBERNETES="--version 0.1718.10"
-export HELM_VERSION_FLAG_CONFLUENT_MANAGER_FOR_FLINK="--version 2.4.0"
-export HELM_VERSION_FLAG_FLINK_OPERATOR="--version 1.150.2"
+# Pin Helm chart versions
+export HELM_VERSION_FLAG_TRAEFIK="--version 42.3.2"
+export HELM_VERSION_FLAG_RUSTFS="--version 1.0.4"
+export HELM_VERSION_FLAG_CERTMANAGER="--version v1.21.3"
+export HELM_VERSION_FLAG_CONFLUENT_FOR_KUBERNETES="--version 0.2038.1"
+export HELM_VERSION_FLAG_CONFLUENT_MANAGER_FOR_FLINK="--version 2.5.0"
+export HELM_VERSION_FLAG_FLINK_OPERATOR="--version 1.161.1"
 # Used when running the RustFS "rc" command line tool
-export RUSTFS_VERSION="v0.1.29"
+export RUSTFS_VERSION="v0.1.37"
 export AWS_ACCESS_KEY_ID="admin"
 export AWS_SECRET_ACCESS_KEY="admin"
 export AWS_DEFAULT_REGION="us-east-1"
@@ -118,7 +118,7 @@ kubectl create namespace flink
 helm upgrade -n flink-operator --create-namespace --install cp-flink-kubernetes-operator \
 confluentinc/flink-kubernetes-operator $HELM_VERSION_FLAG_FLINK_OPERATOR -f kubernetes/k8s-flink-kubernetes-operator.yaml
 
-# Install Confluent Manger for Apache Flink (using version 2.3.0 due to an issue with 2.3.1)
+# Install Confluent Manager for Apache Flink
 helm upgrade --create-namespace --install cmf \
 confluentinc/confluent-manager-for-apache-flink $HELM_VERSION_FLAG_CONFLUENT_MANAGER_FOR_FLINK \
 --namespace flink -f kubernetes/helm-confluent-manager-for-apache-flink.yaml

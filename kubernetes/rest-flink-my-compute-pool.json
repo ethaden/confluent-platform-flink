@@ -7,8 +7,8 @@
   "spec": {
     "type": "SHARED",
     "clusterSpec": {
-      "flinkVersion": "v1_19",
-      "image": "docker.io/confluentinc/cp-flink-sql:1.19-cp8",
+      "flinkVersion": "v2_3",
+      "image": "docker.io/confluentinc/cp-flink-sql:2.3-cmf2.5-cp1",
       "flinkConfiguration": {
         "execution.checkpointing.interval": "10s"
       },

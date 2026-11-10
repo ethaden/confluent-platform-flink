@@ -44,4 +44,4 @@ image:
   initImage:
     repository: docker.io/busybox
     # This pins the version to the current stable release
-    tag: "1.36"
+    tag: "1.38.0"
