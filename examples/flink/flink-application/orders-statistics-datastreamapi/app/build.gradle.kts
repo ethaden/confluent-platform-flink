@@ -1,4 +1,5 @@
 import com.github.benmanes.gradle.versions.updates.DependencyUpdatesTask
+import org.gradle.api.file.DuplicatesStrategy
 
 plugins {
     application
@@ -13,6 +14,12 @@ repositories {
     }
 }
 
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
 dependencies {
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.flink.streaming)
@@ -20,6 +27,7 @@ dependencies {
 
     implementation(libs.flink.connector.kafka)
     implementation(libs.kafka.avro.serializer)
+    implementation(libs.kafka.client)
 
     compileOnly(libs.flink.streaming)
     compileOnly(libs.flink.clients)
@@ -35,6 +43,23 @@ application {
 
 tasks.named<Test>("test") {
     useJUnitPlatform()
+}
+
+tasks.named<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar>("shadowJar").configure {
+    exclude("META-INF/proguard/**")
+    
+    // Don't relocate Kafka classes - Flink and other components expect them at their original locations
+    relocate("com.google.protobuf", "com.flink.shaded.com.google.protobuf")
+    
+    // Ensure Kafka client and dependencies are included in the shadow JAR
+    dependencies {
+        include(dependency("org.apache.kafka:kafka-clients"))
+        include(dependency("io.confluent:kafka-avro-serializer"))
+    }
+    
+    // Handle duplicate service files properly
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    mergeServiceFiles()
 }
 
 tasks.named<DependencyUpdatesTask>("dependencyUpdates").configure {

@@ -6,6 +6,7 @@ log4j = "1.2.17"
 flink = "2.3.0"
 flink-connector-kafka = "5.0.0-2.2"
 confluent = "8.4.1"
+kafka-client = "8.4.1-ccs"
 
 [libraries]
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit-jupiter" }
@@ -17,3 +18,4 @@ flink-clients = { module = "org.apache.flink:flink-clients", version.ref = "flin
 flink-connector-base = { module = "org.apache.flink:flink-connector-base", version.ref = "flink" }
 flink-connector-kafka = { module = "org.apache.flink:flink-connector-kafka", version.ref = "flink-connector-kafka" }
 kafka-avro-serializer = { module = "io.confluent:kafka-avro-serializer", version.ref = "confluent" }
+kafka-client = { module = "org.apache.kafka:kafka-clients", version.ref = "kafka-client" }

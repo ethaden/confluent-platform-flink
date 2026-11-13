@@ -10,15 +10,58 @@ Run:
 ./gradlew build
 ```
 
-The shaded application JAR is `app/build/libs/app-all.jar`.
+The build uses a Java 21 toolchain to match the application image. The shaded application JAR is `app/build/libs/app-all.jar`.
 
-Upload the JAR to the `myenv` CMF environment as the artifact `orders-statistics-datastreamapi`, then create the application using the provided JSON:
+The application loads its JAR from CMF's RustFS artifact storage. The application JSON enables the S3 filesystem plugin already included in the Flink image.
+
+`start.sh` creates the `rustfs-s3-credentials` secret for the Flink pods. For an existing cluster where the secret is missing, export `AWS_ACCESS_KEY_ID_CMF` and `AWS_SECRET_ACCESS_KEY_CMF` in your current shell, then create it in the application namespace:
 
 ```console
-confluent flink application create flink-application-orders-statistics-datastreamapi.json --environment myenv --url http://flink
+: "${AWS_ACCESS_KEY_ID_CMF:?Export the RustFS access key}"
+: "${AWS_SECRET_ACCESS_KEY_CMF:?Export the RustFS secret key}"
+kubectl -n flink-my-environment create secret generic rustfs-s3-credentials \
+  --from-literal=access-key="$AWS_ACCESS_KEY_ID_CMF" \
+  --from-literal=secret-key="$AWS_SECRET_ACCESS_KEY_CMF"
 ```
 
-The JSON refers to the artifact using `cmf://myenv/orders-statistics-datastreamapi`.
+The RustFS endpoint in the application JSON uses HTTP and is intended for a trusted demo environment.
+
+Upload the JAR to the `myenv` CMF environment as the artifact `orders-statistics-datastreamapi`.
+
+```console
+confluent flink artifact create orders-statistics-datastreamapi.jar \
+  --artifact-file app/build/libs/app-all.jar \
+  --environment myenv \
+  --url http://flink
+```
+
+Then create the application using the provided JSON:
+
+```console
+confluent flink application create flink-application-orders-statistics-datastreamapi.json \
+  --environment myenv \
+  --url http://flink
+```
+
+For an existing application, use `confluent flink application update` with the same arguments instead.
+
+The JSON refers to the artifact using `cmf://myenv/orders-statistics-datastreamapi.jar`.
+
+If you need to delete the application, use:
+
+```console
+confluent flink application delete orders-statistics-datastreamapi \
+  --environment myenv \
+  --url http://flink
+```
+
+If you need to delete the artifact, use:
+
+```console
+confluent flink artifact delete orders-statistics-datastreamapi.jar \
+  --environment myenv \
+  --url http://flink
+``` 
 
 == Development
 
