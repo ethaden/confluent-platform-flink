@@ -7,8 +7,16 @@ image:
 cmf:
   artifacts:
     enabled: true
-    basePath: s3://rustfs/cmf-bucket
+    basePath: s3://cmf-bucket
     configuration:
       fs.s3a.endpoint: rustfs-svc.rustfs.svc.cluster.local:9000
+      fs.s3a.path.style.access: "true"
+      fs.s3a.connection.ssl.enabled: "false"
       fs.s3a.access.key: ${AWS_ACCESS_KEY_ID_CMF}
       fs.s3a.secret.key: ${AWS_SECRET_ACCESS_KEY_CMF}
+  # Enable preview features
+  mcp:
+    enabled: true
+  sql:
+    carryOverOffsets:
+      enabled: true

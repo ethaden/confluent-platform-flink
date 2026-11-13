@@ -129,9 +129,11 @@ helm upgrade -n flink-operator --create-namespace --install cp-flink-kubernetes-
 confluentinc/flink-kubernetes-operator $HELM_VERSION_FLAG_FLINK_OPERATOR -f kubernetes/k8s-flink-kubernetes-operator.yaml
 
 # Install Confluent Manager for Apache Flink
+envsubst '${AWS_ACCESS_KEY_ID_CMF} ${AWS_SECRET_ACCESS_KEY_CMF}' \
+  < kubernetes/helm-confluent-manager-for-apache-flink.yaml | \
 helm upgrade --create-namespace --install cmf \
 confluentinc/confluent-manager-for-apache-flink $HELM_VERSION_FLAG_CONFLUENT_MANAGER_FOR_FLINK \
---namespace flink -f kubernetes/helm-confluent-manager-for-apache-flink.yaml
+--namespace flink -f -
 
 # Create a service account for managing flink resources
 #kubectl -n flink create serviceaccount flink-service-account
