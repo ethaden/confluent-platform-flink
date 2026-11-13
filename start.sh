@@ -142,6 +142,10 @@ confluentinc/confluent-manager-for-apache-flink $HELM_VERSION_FLAG_CONFLUENT_MAN
 kubectl -n flink apply -f kubernetes/k8s-flink-ingress.yaml
 
 kubectl create namespace flink-my-environment
+kubectl -n flink-my-environment create serviceaccount flink
+kubectl -n flink-my-environment create secret generic rustfs-s3-credentials \
+  --from-literal=access-key="$AWS_ACCESS_KEY_ID_CMF" \
+  --from-literal=secret-key="$AWS_SECRET_ACCESS_KEY_CMF" || exit 1
 # We need to wait until Flink is available...
 CMF_URL="http://flink/cmf/api/v1/environments"
 
