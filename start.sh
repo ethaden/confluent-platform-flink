@@ -91,7 +91,7 @@ helm upgrade -n rustfs --create-namespace --install rustfs rustfs/rustfs $HELM_V
 #kubectl create namespace rustfs-flink
 #kubectl -n rustfs-flink apply -f kubernetes/k8s-rustfs-flink-tenant.yaml
 # Wait until RustFS is ready
-poll_endpoint http://s3storage/ || exit 1
+poll_endpoint http://rustfs/ || exit 1
 # Create a new bucket "cmf-bucket" in RustFS for CMF, with access key "cmf-rustfs-key" and secret "cmf-rustfs-secret"
 envsubst < kubernetes/k8s-rustfs-create-cmf-bucket.yaml | kubectl apply -f -
 
@@ -166,37 +166,6 @@ curl -H "Content-Type: application/json" \
 #END_TIME=$((SECONDS + TIMEOUT_SECS))
 
 #echo "Polling $URL for up to ${TIMEOUT_SECS}s..."
-
-#while [ $SECONDS -lt $END_TIME -a $CONTINUE -ne 1 ]; do
-#    # Fetch HTTP status code only
-#    STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$URL")
-#    
-#    # Exit loop if status is anything other than 503
-#    if [ "$STATUS" != "503" -a "$STATUS" != "404" ]; then
-#        echo "Finished waiting. Final status code: $STATUS"
-#
-#        curl -H "Content-Type: application/json" \
-#          -X POST http://flink/cmf/api/v1/catalogs/kafka \
-#          -d@kubernetes/rest-flink-my-catalog.json
-#
-#        curl -H "Content-Type: application/json" \
-#          -X POST http://flink/cmf/api/v1/environments \
-#          -d@kubernetes/rest-flink-my-environment.json
-#
-#        curl -v -H "Content-Type: application/json" \
-#        -X POST http://flink/cmf/api/v1/environments/myenv/compute-pools \
-#        -d@kubernetes/rest-flink-my-compute-pool.json
-#        
-#        curl -H "Content-Type: application/json" \
-#          -X POST http://flink/cmf/api/v1/catalogs/kafka/mycatalog/databases \
-#          -d@kubernetes/rest-flink-my-database.json
-#
-#        CONTINUE=1
-#    fi
-#    
-#    echo "Waiting for Confluent Manager for Apache Flink (received $STATUS). Retrying in ${INTERVAL_SECS}s..."
-#    sleep "$INTERVAL_SECS"
-#done
 
 # For deleting resources (we are NOT actually running these here. They are just provided for convenience)
 if [ 1 -eq 0 ]; then

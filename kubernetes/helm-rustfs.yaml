@@ -23,7 +23,7 @@ ingress:
   enabled: true
   className: "traefik"
   hosts:
-    - host: s3storage
+    - host: rustfs
       paths:
         - path: /
           pathType: Prefix

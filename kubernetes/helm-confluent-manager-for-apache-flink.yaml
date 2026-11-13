@@ -7,7 +7,7 @@ image:
 cmf:
   artifacts:
     enabled: true
-    basePath: s3://s3storage/cmf-bucket
+    basePath: s3://rustfs/cmf-bucket
     configuration:
       fs.s3a.endpoint: rustfs-svc.rustfs.svc.cluster.local:9000
       fs.s3a.access.key: ${AWS_ACCESS_KEY_ID_CMF}

@@ -32,8 +32,8 @@ Alternatively, you can just run a f subset of the available components.
 Please make sure to have these lines in your /etc/hosts file, though:
 
 ```console
-127.0.0.1   kafka mds schemaregistry flink controlcenter ksqldb s3storage prometheus
-::1         kafka mds schemaregistry flink controlcenter ksqldb s3storage prometheus
+127.0.0.1   kafka mds schemaregistry flink controlcenter ksqldb rustfs prometheus
+::1         kafka mds schemaregistry flink controlcenter ksqldb rustfs prometheus
 ```
 
 == Setting up the infrastructure
@@ -92,7 +92,7 @@ You can connect to control center with your browser via (make sure you have dele
 
 This demo comes with an optional S3 storage based on RustFS.
 
-In order to configure it, point your browser at this URL: http://s3storage/
+In order to configure it, point your browser at this URL: http://rustfs/
 
 You can log in with username `admin` and password `admin`.
 
