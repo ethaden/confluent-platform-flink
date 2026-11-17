@@ -1,5 +1,13 @@
 = This is an example Flink application
 
+This standalone Table API application reads Avro values from `orders` using the native Kafka connector and Schema Registry at `http://schemaregistry.confluent.svc.cluster.local:8081`. It explicitly registers its source and sink; no CMF SQL catalog or Confluent Table API client plugin is needed.
+
+Window event time is derived from payload `ordertime` (epoch milliseconds) using `TO_TIMESTAMP_LTZ`, with a five-second watermark delay. One-hour windows slide every minute and emit minimum, maximum, and mean `orderunits` to `orders-statistics-last-hour-tableapi`. Window boundaries use UTC. Kafka topic names are connector options, separate from SQL-safe table identifiers.
+
+Initial setup creates the output topic with `LogAppendTime`, so Kafka retention uses broker append time while `window_start` and `window_end` retain event-time boundaries. For an existing cluster, apply `kubectl apply -f kubernetes/k8s-connector-datagen-orders.yaml` from the repository root before deployment.
+
+Checkpointing runs every minute on the same execution environment as the Table API pipeline. The application JSON sets parallelism to one and stores checkpoints in RustFS.
+
 == Build the application with Gradle
 
 Run:
@@ -8,15 +16,9 @@ Run:
 ./gradlew build
 ```
 
-This will create a super Jar in `app/build/libs/app-all.jar` that can be submitted to a Flink cluster.
+This creates `app/build/libs/app-all.jar`, bundling the Kafka connector and Confluent Avro format while leaving Flink's runtime, Table API, and planner to the cluster. Connector and format service descriptors are merged so both factories remain discoverable. Tests validate Kafka pipeline planning and execute a bounded event-time window aggregation locally.
 
-Submit the app with a reasonable name:
-
-```console
-confluent TODO...
-```
-
-Refer to the uploaded Jar using a `cmf://` URL in your json description.
+After changing application code or dependencies, rebuild, upload the new JAR, and update the application using the deployment steps below.
 
 == Development
 
@@ -39,3 +41,46 @@ Show all dependencies:
 ```console
 ./gradlew -p app dependencies
 ```
+
+=== Deploying the Table API Application
+
+The RustFS endpoint in the application JSON uses HTTP and is intended for a trusted demo environment.
+
+Upload the JAR to the `myenv` CMF environment as the artifact `orders-statistics-tableapi`.
+
+```console
+confluent flink artifact create orders-statistics-tableapi.jar \
+  --artifact-file app/build/libs/app-all.jar \
+  --environment myenv \
+  --url http://flink
+```
+
+Then create the application using the provided JSON:
+
+```console
+confluent flink application create flink-application-orders-statistics-tableapi.json \
+  --environment myenv \
+  --url http://flink
+```
+
+For an existing application, use `confluent flink application update` with the same arguments instead.
+
+After updating an existing application to use filesystem checkpoints, confirm a new checkpoint completes in the Flink UI's Checkpoints tab. This configuration-only change does not require rebuilding or uploading the JAR. The JSON uses `upgradeMode: stateless`, so an update starts without restoring prior state.
+
+The JSON refers to the artifact using `cmf://myenv/orders-statistics-tableapi.jar`.
+
+If you need to delete the application, use:
+
+```console
+confluent flink application delete orders-statistics-tableapi \
+  --environment myenv \
+  --url http://flink
+```
+
+If you need to delete the artifact, use:
+
+```console
+confluent flink artifact delete orders-statistics-tableapi.jar \
+  --environment myenv \
+  --url http://flink
+``` 

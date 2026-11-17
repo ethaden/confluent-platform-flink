@@ -17,6 +17,7 @@ import org.apache.flink.connector.kafka.sink.KafkaSink;
 import org.apache.flink.connector.kafka.source.KafkaSource;
 import org.apache.flink.connector.kafka.source.enumerator.initializer.OffsetsInitializer;
 import org.apache.flink.connector.kafka.source.reader.deserializer.KafkaRecordDeserializationSchema;
+import org.apache.flink.formats.avro.typeutils.GenericRecordAvroTypeInfo;
 import org.apache.flink.streaming.api.datastream.DataStream;
 import org.apache.flink.streaming.api.environment.StreamExecutionEnvironment;
 import org.apache.flink.streaming.api.functions.windowing.ProcessAllWindowFunction;
@@ -32,7 +33,7 @@ public final class FlinkApp {
     static final String KAFKA_BOOTSTRAP_SERVERS = "kafka.confluent.svc.cluster.local:9071";
     static final String SCHEMA_REGISTRY_URL = "http://schemaregistry.confluent.svc.cluster.local:8081";
     static final String INPUT_TOPIC = "orders";
-    static final String OUTPUT_TOPIC = "orders-statistics-last-hour";
+    static final String OUTPUT_TOPIC = "orders-statistics-last-hour-datastreamapi";
 
     static final Schema OUTPUT_SCHEMA = new Schema.Parser().parse("""
             {
@@ -48,6 +49,8 @@ public final class FlinkApp {
               ]
             }
             """);
+
+    static final TypeInformation<GenericRecord> OUTPUT_TYPE = new GenericRecordAvroTypeInfo(OUTPUT_SCHEMA);
 
     private FlinkApp() {
     }
@@ -73,7 +76,8 @@ public final class FlinkApp {
                 .windowAll(SlidingEventTimeWindows.of(
                     Duration.ofHours(1),
                     Duration.ofMinutes(1)))
-                .aggregate(new OrderUnitsAggregate(), new WindowStatisticsFunction());
+                .aggregate(new OrderUnitsAggregate(), new WindowStatisticsFunction())
+                .returns(OUTPUT_TYPE);
 
         KafkaRecordSerializationSchema<GenericRecord> recordSerializer =
                 KafkaRecordSerializationSchema.<GenericRecord>builder()
@@ -88,7 +92,7 @@ public final class FlinkApp {
                 .setDeliveryGuarantee(DeliveryGuarantee.AT_LEAST_ONCE)
                 .build();
 
-        statistics.sinkTo(sink).name("orders-statistics-last-hour");
+        statistics.sinkTo(sink).name(OUTPUT_TOPIC);
         env.execute("Orders statistics (DataStream API)");
     }
 

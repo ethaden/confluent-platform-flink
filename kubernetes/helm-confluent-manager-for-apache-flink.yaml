@@ -7,6 +7,7 @@ image:
 cmf:
   artifacts:
     enabled: true
+    maxUploadSize: 256MB
     basePath: s3://cmf-bucket
     configuration:
       fs.s3a.endpoint: rustfs-svc.rustfs.svc.cluster.local:9000

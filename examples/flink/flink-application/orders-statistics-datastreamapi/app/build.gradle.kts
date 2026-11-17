@@ -26,6 +26,7 @@ dependencies {
     testRuntimeOnly(libs.junit.platform.launcher)
 
     implementation(libs.flink.connector.kafka)
+    implementation(libs.flink.avro)
     implementation(libs.kafka.avro.serializer)
     implementation(libs.kafka.client)
 
@@ -50,12 +51,6 @@ tasks.named<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar>("shadowJ
     
     // Don't relocate Kafka classes - Flink and other components expect them at their original locations
     relocate("com.google.protobuf", "com.flink.shaded.com.google.protobuf")
-    
-    // Ensure Kafka client and dependencies are included in the shadow JAR
-    dependencies {
-        include(dependency("org.apache.kafka:kafka-clients"))
-        include(dependency("io.confluent:kafka-avro-serializer"))
-    }
     
     // Handle duplicate service files properly
     duplicatesStrategy = DuplicatesStrategy.INCLUDE

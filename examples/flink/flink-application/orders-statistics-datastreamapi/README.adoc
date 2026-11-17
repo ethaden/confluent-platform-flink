@@ -1,6 +1,18 @@
 = Orders statistics with the Flink DataStream API
 
-This application mirrors the Table API example: it reads the `orders` topic, uses `ordertime` as event time, calculates minimum, maximum, and mean `orderunits` over one-hour windows sliding every minute, and writes the results to `orders-statistics-last-hour`.
+This application mirrors the Table API example: it reads the `orders` topic, uses `ordertime` as event time, calculates minimum, maximum, and mean `orderunits` over one-hour windows sliding every minute, and writes the results to `orders-statistics-last-hour-datastreamapi`.
+
+The application JSON sets parallelism to `1`, matching the single partition in `orders` and avoiding unassigned source subtasks that block event-time watermarks.
+
+The `orders-statistics-last-hour-datastreamapi` topic is created during initial setup by `start.sh`, which applies `kubernetes/k8s-connector-datagen-orders.yaml` with `message.timestamp.type: LogAppendTime`. It is separate from the Table API example's `orders-statistics-last-hour` topic. Kafka assigns broker append time to output record timestamps so historical event-time results are not immediately expired by retention. Windows still use the payload's `ordertime`; output `window_start` and `window_end` are unchanged. For an existing cluster, apply that manifest from the repository root before running the application:
+
+```console
+kubectl apply -f kubernetes/k8s-connector-datagen-orders.yaml
+```
+
+For an existing topic, wait for the operator to reconcile the setting. The change applies only to newly appended records and does not restore records already deleted by retention.
+
+The window output declares schema-aware Avro type information from the bundled `flink-avro` dependency. This keeps Flink from using generic Kryo serialization for Avro records and their schema internals before they reach the Kafka serializer.
 
 == Build
 
@@ -14,6 +26,22 @@ The build uses a Java 21 toolchain to match the application image. The shaded ap
 
 The application loads its JAR from CMF's RustFS artifact storage. The application JSON enables the S3 filesystem plugin already included in the Flink image.
 
+Checkpoints use filesystem storage at `s3://cmf-bucket/checkpoints/orders-statistics-datastreamapi` in the same RustFS instance, using the credentials below. This avoids the default memory-backed checkpoint storage's 5 MiB per-state limit, which the sliding-window state can exceed. The `cmf-bucket` bucket must exist and the credentials must allow reading, writing, listing, and deleting checkpoint objects; `start.sh` provisions the bucket and service account.
+
+`start.sh` grants the `flink` service account namespace-scoped permissions to manage TaskManager pods and Flink ConfigMaps, and to read the JobManager Deployment when setting TaskManager pod owner references. For an existing cluster, run this from the repository root:
+
+```console
+kubectl apply -f kubernetes/k8s-flink-application-rbac.yaml
+kubectl auth can-i list pods \
+  --as=system:serviceaccount:flink-my-environment:flink \
+  --namespace flink-my-environment
+kubectl auth can-i get deployments.apps/orders-statistics-datastreamapi \
+  --as=system:serviceaccount:flink-my-environment:flink \
+  --namespace flink-my-environment
+```
+
+Both permission checks should print `yes`. Missing permissions cause Kubernetes `403 Forbidden` errors; a subsequent `Trying to access closed classloader` error during shutdown can be secondary to that failure.
+
 `start.sh` creates the `rustfs-s3-credentials` secret for the Flink pods. For an existing cluster where the secret is missing, export `AWS_ACCESS_KEY_ID_CMF` and `AWS_SECRET_ACCESS_KEY_CMF` in your current shell, then create it in the application namespace:
 
 ```console
@@ -23,6 +51,8 @@ kubectl -n flink-my-environment create secret generic rustfs-s3-credentials \
   --from-literal=access-key="$AWS_ACCESS_KEY_ID_CMF" \
   --from-literal=secret-key="$AWS_SECRET_ACCESS_KEY_CMF"
 ```
+
+=== Deploying the Datastream API Application
 
 The RustFS endpoint in the application JSON uses HTTP and is intended for a trusted demo environment.
 
@@ -44,6 +74,8 @@ confluent flink application create flink-application-orders-statistics-datastrea
 ```
 
 For an existing application, use `confluent flink application update` with the same arguments instead.
+
+After updating an existing application to use filesystem checkpoints, confirm a new checkpoint completes in the Flink UI's Checkpoints tab. This configuration-only change does not require rebuilding or uploading the JAR. The JSON uses `upgradeMode: stateless`, so an update starts without restoring prior state.
 
 The JSON refers to the artifact using `cmf://myenv/orders-statistics-datastreamapi.jar`.
 

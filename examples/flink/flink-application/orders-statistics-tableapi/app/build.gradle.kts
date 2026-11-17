@@ -26,15 +26,21 @@ repositories {
 dependencies {
     // Use JUnit Jupiter for testing.
     testImplementation(libs.junit.jupiter)
+    testImplementation(libs.flink.streaming)
+    testImplementation(libs.flink.table.api.bridge.java)
 
     testRuntimeOnly(libs.junit.platform.launcher)
+    testRuntimeOnly(libs.flink.clients)
+    testRuntimeOnly(libs.flink.table.planner.loader)
+    testRuntimeOnly(libs.flink.table.runtime)
 
     // This dependency is used by the application.
     implementation(libs.guava)
-    implementation(libs.flink.table.api)
-    implementation(libs.flink.table.api.bridge.java)
-    //implementation(libs.confluent.flink.core)
-    implementation(libs.confluent.flink.table.api.java.plugin)
+    compileOnly(libs.flink.table.api)
+    compileOnly(libs.flink.table.api.bridge.java)
+    implementation(libs.flink.avro.confluent.registry)
+    implementation(libs.kafka.client)
+    implementation(libs.kafka.schema.registry.client)
 
     // Flink Core (Provided by cluster)
     //compileOnly("org.apache.flink:flink-streaming-java:$flinkVersion")
@@ -44,6 +50,7 @@ dependencies {
 
     // Kafka Connector (Bundled into Shadow JAR)
     implementation(libs.flink.connector.kafka)
+    implementation(libs.flink.connector.base)
 
     // Logging
     runtimeOnly(libs.slf4j)
@@ -66,6 +73,11 @@ application {
 tasks.named<Test>("test") {
     // Use JUnit Platform for unit tests.
     useJUnitPlatform()
+}
+
+tasks.named<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar>("shadowJar") {
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    mergeServiceFiles()
 }
 
 /*tasks.withType<com.github.benmanes.gradle.versions.updates.DependencyUpdatesTask> {

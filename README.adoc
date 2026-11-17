@@ -107,6 +107,16 @@ Start the connect and watch the events being produced to the topic.
 
 For more options, please have a look at the documentation here: https://docs.confluent.io/cloud/current/connectors/cc-datagen-source.html
 
+The `orders` connector in `kubernetes/k8s-connector-datagen-orders.yaml` uses a custom inline `schema.string` based on the built-in `orders` preset, with the same fields and generation rules except for `ordertime`. Its epoch-millisecond range is 2026-11-16 14:32:42 UTC (inclusive) to 2026-11-17 14:32:42 UTC (exclusive), instead of the preset's 2017-2018 range. No additional transformation plugins are required.
+
+Apply the updated connector with:
+
+```console
+kubectl apply -f kubernetes/k8s-connector-datagen-orders.yaml
+```
+
+The range is fixed, not a moving wall clock: refresh its `min` and `max` before running the demo at a later date. Random timestamps in a bounded range also mean that event-time progress eventually approaches the upper bound rather than advancing indefinitely. Only newly generated orders use this range; existing input records and output records already deleted by Kafka retention are not rewritten.
+
 === Kafka Java Application
 
 Please go to the folder `examples/kafka/java` for a simple Java produer and consumer. You will also find some insights into how to use monitoring with KIP-714:
@@ -115,6 +125,14 @@ xref:examples/kafka/java/README.adoc[Java Kafka Examples]
 
 
 == Flink
+
+CMF artifact uploads are limited to `256MB`, configured by `cmf.artifacts.maxUploadSize` in `kubernetes/helm-confluent-manager-for-apache-flink.yaml`. For an existing installation, apply the new limit without changing its other Helm values:
+
+```console
+helm upgrade cmf confluentinc/confluent-manager-for-apache-flink \
+  --namespace flink --reuse-values --version 2.5.0 \
+  --set cmf.artifacts.maxUploadSize=256MB
+```
 
 === Basic Usage
 

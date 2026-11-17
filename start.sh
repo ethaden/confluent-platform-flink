@@ -143,6 +143,7 @@ kubectl -n flink apply -f kubernetes/k8s-flink-ingress.yaml
 
 kubectl create namespace flink-my-environment
 kubectl -n flink-my-environment create serviceaccount flink
+kubectl apply -f kubernetes/k8s-flink-application-rbac.yaml || exit 1
 kubectl -n flink-my-environment create secret generic rustfs-s3-credentials \
   --from-literal=access-key="$AWS_ACCESS_KEY_ID_CMF" \
   --from-literal=secret-key="$AWS_SECRET_ACCESS_KEY_CMF" || exit 1
@@ -181,6 +182,6 @@ if [ 1 -eq 0 ]; then
   curl -H "Content-Type: application/json" -X DELETE http://flink/cmf/api/v1/catalogs/kafka/mycatalog
 fi
 
-# Create topic "orders" and datagen connector
+# Create the orders input and statistics output topics, and the datagen connector
 kubectl apply -f kubernetes/k8s-connector-datagen-orders.yaml
 
