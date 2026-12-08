@@ -9,7 +9,7 @@ mode:
 secret:
   rustfs:
     access_key: admin
-    secret_key: admin
+    secret_key: rustfs-secret-key
 
 config:
   # Enable the MinIO compatibility layer in RustFS

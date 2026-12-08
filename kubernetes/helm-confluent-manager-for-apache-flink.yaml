@@ -5,6 +5,13 @@ image:
 #cmf:
 #  stackTraceLogging: true
 cmf:
+  ai:
+    models:
+      local-ollama:
+        provider: ollama
+        model: "${OLLAMA_MODEL}"
+        endpoint: "${OLLAMA_ENDPOINT}"
+        timeout: 10m
   artifacts:
     enabled: true
     maxUploadSize: 256MB
@@ -18,6 +25,11 @@ cmf:
   # Enable preview features
   mcp:
     enabled: true
+    writeTools:
+      enabled: true
   sql:
     carryOverOffsets:
       enabled: true
+    assistant:
+      enabled: ${ENABLE_OLLAMA}
+      model: local-ollama

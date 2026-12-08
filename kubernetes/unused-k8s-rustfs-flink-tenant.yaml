@@ -12,7 +12,7 @@ spec:
     name: rustfs-admin-secret
     
   # High-performance distributed grid layout configuration
-  image: quay.io/rustfs/rustfs:latest
+  image: quay.io/rustfs/rustfs:1.0.7
   
   # Storage resource blueprint for erasure coding and persistence
   volumeClaimTemplate:

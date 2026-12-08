@@ -11,7 +11,7 @@
           "taskmanager.numberOfTaskSlots": "1"
        },
       "flinkVersion": "v2_3",
-      "image": "confluentinc/2.3.0-cp1-java21",
+      "image": "confluentinc/cp-flink:2.3.0-cp2-java21",
        "job": {
           "jarURI": "local:///opt/flink/examples/streaming/StateMachineExample.jar",
           "parallelism": 3,

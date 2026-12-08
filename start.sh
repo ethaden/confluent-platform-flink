@@ -1,3 +1,32 @@
+#!/bin/bash
+set -e
+
+# Configuration
+ENABLE_OLLAMA=false
+OLLAMA_MODEL="mistral:latest"
+OLLAMA_NAMESPACE="ollama"
+
+# Parse command line arguments
+while [[ $# -gt 0 ]]; do
+  case $1 in
+    --enable-ollama)
+      ENABLE_OLLAMA=true
+      shift
+      ;;
+    --ollama-model)
+      OLLAMA_MODEL="$2"
+      shift 2
+      ;;
+    *)
+      echo "Unknown option: $1"
+      echo "Usage: $0 [OPTIONS]"
+      echo "  --enable-ollama       Enable Ollama deployment in Kubernetes"
+      echo "  --ollama-model MODEL  Ollama model to use (default: mistral:latest)"
+      exit 1
+      ;;
+  esac
+done
+
 # Create a kubernetes cluster in Docker (using standard registries directly from the internet)
 kind create cluster --config=kubernetes/kind-cluster.yaml || exit 1
 # Alternatively, use an image mirror instead (e.g. if governance policies block you from using the internet directly).
@@ -42,20 +71,26 @@ helm repo add confluentinc https://packages.confluent.io/helm
 helm repo add jetstack https://charts.jetstack.io --force-update
 helm repo update
 
-# Pin Helm chart versions
-export HELM_VERSION_FLAG_TRAEFIK="--version 42.3.2"
-export HELM_VERSION_FLAG_RUSTFS="--version 1.0.4"
+# Pin Helm chart versions to the latest stable releases.
+export HELM_VERSION_FLAG_TRAEFIK="--version 43.1.0"
+export HELM_VERSION_FLAG_RUSTFS="--version 1.0.7"
 export HELM_VERSION_FLAG_CERTMANAGER="--version v1.21.3"
-export HELM_VERSION_FLAG_CONFLUENT_FOR_KUBERNETES="--version 0.2038.1"
-export HELM_VERSION_FLAG_CONFLUENT_MANAGER_FOR_FLINK="--version 2.5.0"
-export HELM_VERSION_FLAG_FLINK_OPERATOR="--version 1.161.1"
+export HELM_VERSION_FLAG_CONFLUENT_FOR_KUBERNETES="--version 0.2038.24"
+export HELM_VERSION_FLAG_CONFLUENT_MANAGER_FOR_FLINK="--version 2.5.1"
+export HELM_VERSION_FLAG_FLINK_OPERATOR="--version 1.161.2"
 # Used when running the RustFS "rc" command line tool
-export RUSTFS_VERSION="v0.1.37"
+export RUSTFS_VERSION="v0.1.38"
 export AWS_ACCESS_KEY_ID="admin"
-export AWS_SECRET_ACCESS_KEY="admin"
+export AWS_SECRET_ACCESS_KEY="rustfs-secret-key"
 export AWS_DEFAULT_REGION="us-east-1"
 export AWS_ACCESS_KEY_ID_CMF="cmf-rustfs-key"
 export AWS_SECRET_ACCESS_KEY_CMF="cmf-rustfs-secret"
+
+# Export Ollama configuration
+export ENABLE_OLLAMA="$ENABLE_OLLAMA"
+export OLLAMA_MODEL="$OLLAMA_MODEL"
+export OLLAMA_NAMESPACE="$OLLAMA_NAMESPACE"
+export OLLAMA_ENDPOINT="http://ollama.${OLLAMA_NAMESPACE}.svc.cluster.local:11434"
 
 poll_endpoint() {
     local url="${1:?Error: URL endpoint is required}"
@@ -128,8 +163,27 @@ kubectl create namespace flink
 helm upgrade -n flink-operator --create-namespace --install cp-flink-kubernetes-operator \
 confluentinc/flink-kubernetes-operator $HELM_VERSION_FLAG_FLINK_OPERATOR -f kubernetes/k8s-flink-kubernetes-operator.yaml
 
+# Deploy Ollama if enabled (before CMF installation so it's ready for SQL assistance)
+if [ "$ENABLE_OLLAMA" = true ]; then
+  echo "Deploying Ollama in namespace $OLLAMA_NAMESPACE..."
+  kubectl create namespace "$OLLAMA_NAMESPACE" || true
+
+  # Create Ollama deployment from external YAML file
+  envsubst '${OLLAMA_NAMESPACE}' < kubernetes/k8s-ollama-deployment.yaml | kubectl apply -f -
+
+  # Wait for Ollama to be ready
+  echo "Waiting for Ollama to be ready..."
+  kubectl rollout status deployment/ollama -n "$OLLAMA_NAMESPACE" --timeout=5m
+
+  # Pull the specified model
+  echo "Pulling Ollama model: $OLLAMA_MODEL"
+  kubectl exec -n "$OLLAMA_NAMESPACE" deployment/ollama -- ollama pull "$OLLAMA_MODEL"
+
+  echo "Ollama deployed successfully at endpoint: $OLLAMA_ENDPOINT"
+fi
+
 # Install Confluent Manager for Apache Flink
-envsubst '${AWS_ACCESS_KEY_ID_CMF} ${AWS_SECRET_ACCESS_KEY_CMF}' \
+envsubst '${AWS_ACCESS_KEY_ID_CMF} ${AWS_SECRET_ACCESS_KEY_CMF} ${ENABLE_OLLAMA} ${OLLAMA_MODEL} ${OLLAMA_ENDPOINT}' \
   < kubernetes/helm-confluent-manager-for-apache-flink.yaml | \
 helm upgrade --create-namespace --install cmf \
 confluentinc/confluent-manager-for-apache-flink $HELM_VERSION_FLAG_CONFLUENT_MANAGER_FOR_FLINK \
@@ -142,7 +196,6 @@ confluentinc/confluent-manager-for-apache-flink $HELM_VERSION_FLAG_CONFLUENT_MAN
 kubectl -n flink apply -f kubernetes/k8s-flink-ingress.yaml
 
 kubectl create namespace flink-my-environment
-kubectl -n flink-my-environment create serviceaccount flink
 kubectl apply -f kubernetes/k8s-flink-application-rbac.yaml || exit 1
 kubectl -n flink-my-environment create secret generic rustfs-s3-credentials \
   --from-literal=access-key="$AWS_ACCESS_KEY_ID_CMF" \
@@ -184,4 +237,20 @@ fi
 
 # Create the orders input and statistics output topics, and the datagen connector
 kubectl apply -f kubernetes/k8s-connector-datagen-orders.yaml
+
+# Deploy AnythingLLM with the native CP and CP-Flink MCP servers when Ollama is enabled
+if [ "$ENABLE_OLLAMA" = true ]; then
+  ANYTHINGLLM_NAMESPACE="anythingllm"
+  kubectl create namespace "$ANYTHINGLLM_NAMESPACE" --dry-run=client -o yaml | kubectl apply -f -
+
+  if ! kubectl get secret anythingllm-auth -n "$ANYTHINGLLM_NAMESPACE" >/dev/null 2>&1; then
+    kubectl create secret generic anythingllm-auth \
+      --namespace "$ANYTHINGLLM_NAMESPACE" \
+      --from-literal=JWT_SECRET="$(openssl rand -hex 32)"
+  fi
+
+  envsubst '${OLLAMA_MODEL}' < kubernetes/k8s-anythingllm.yaml | kubectl apply -f -
+  kubectl rollout status deployment/anythingllm -n "$ANYTHINGLLM_NAMESPACE" --timeout=5m
+  echo "AnythingLLM is available at http://anythingllm and https://anythingllm"
+fi
 

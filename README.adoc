@@ -16,8 +16,11 @@ You need to have the following software installed:
 Additionally required packages to be installed via local distribution-specific package manager
 
 * curl
+* openssl (when using `--enable-ollama`)
 
 This setup instanciates some heavy components using quite a lot of memory and cpu. We recommend using a node with lots of RAM and multiple (virtual) cores.
+
+If you plan to enable Ollama and AnythingLLM (`--enable-ollama` flag), additional resources will be required depending on the model size selected. Refer to the <<with-ollama-and-anythingllm, Ollama section>> for details.
 
 Once the cluster is up and running, you can check the status of the kubernetes single node (which runs in docker) like this:
 
@@ -27,13 +30,13 @@ kubectl describe nodes | grep -E "(Name:|Resource|cpu)"
 ```
 
 Recommendation: Use 8 cores and at least 32 GiB of RAM.
-Alternatively, you can just run a f subset of the available components.
+Alternatively, you can just run a subset of the available components.
 
 Please make sure to have these lines in your /etc/hosts file, though:
 
 ```console
-127.0.0.1   kafka mds schemaregistry flink controlcenter ksqldb rustfs prometheus
-::1         kafka mds schemaregistry flink controlcenter ksqldb rustfs prometheus
+127.0.0.1   kafka mds schemaregistry flink controlcenter ksqldb rustfs prometheus anythingllm
+::1         kafka mds schemaregistry flink controlcenter ksqldb rustfs prometheus anythingllm
 ```
 
 == Setting up the infrastructure
@@ -43,6 +46,138 @@ Run the `./start.sh` script.
 ```console
 kubectl get pods
 ```
+
+[[with-ollama-and-anythingllm]]
+=== With Ollama and AnythingLLM
+
+The setup script supports optional deployment of Ollama and the AnythingLLM web frontend. AnythingLLM uses the selected Ollama model and is preconfigured with the native Confluent Platform and CP-Flink MCP servers.
+
+To deploy with Ollama, use the `--enable-ollama` flag:
+
+```console
+./start.sh --enable-ollama
+```
+
+This will:
+* Deploy an Ollama instance in the `ollama` namespace
+* Pull the default model (`mistral:latest`, ~7B parameters); Ollama requests 6 GiB and has an 8 GiB memory limit to load it
+* Create an internal Kubernetes service for Ollama at: `http://ollama.ollama.svc.cluster.local:11434`
+* Deploy AnythingLLM in the `anythingllm` namespace, available at `http://anythingllm` and `https://anythingllm`
+* Preconfigure the Control Center MCP server and the CMF MCP server; CP-Flink write tools are enabled
+* Enable CMF's SQL Assistant with the selected Ollama model and its internal Kubernetes endpoint
+
+**Note**: The SQL Assistant is a preview feature in CMF 2.5.1. The AnythingLLM HTTPS route uses Traefik's default certificate, which is not trusted by browsers.
+AnythingLLM data is stored on the Kind node and is removed when the Kind cluster is deleted.
+
+==== Choosing Different Models
+
+You can specify a different model using the `--ollama-model` flag:
+
+```console
+./start.sh --enable-ollama --ollama-model llama2
+```
+
+Available models include:
+
+* `orca-mini` - Lightweight and fast (~3B parameters, ~2.5GB)
+* `mistral:latest` - Balanced choice, default (~7B parameters, ~4.4GB download; needs up to 8 GiB Ollama memory)
+* `neural-chat` - Optimized for conversations (~7B parameters, ~4GB)
+* `llama2` - Multiple sizes available (7B, 13B, 70B parameters)
+* `zephyr` - High quality (~7B parameters, ~4GB)
+
+To specify a particular variant, use the syntax `model:size`, for example:
+
+```console
+./start.sh --enable-ollama --ollama-model llama2:13b
+```
+
+==== Accessing Ollama API
+
+Ollama is deployed with a ClusterIP service accessible within the cluster:
+
+```console
+# From within the cluster
+http://ollama.ollama.svc.cluster.local:11434
+```
+
+You can test the API from your local machine by port-forwarding:
+
+```console
+kubectl port-forward -n ollama svc/ollama 11434:11434
+curl http://localhost:11434/api/tags
+```
+
+==== Monitoring Ollama
+
+Check the status of Ollama:
+
+```console
+kubectl get pods -n ollama
+kubectl logs -n ollama -f deployment/ollama
+```
+
+Verify Ollama API is working:
+
+```console
+kubectl port-forward -n ollama svc/ollama 11434:11434
+curl http://localhost:11434/api/tags
+```
+
+==== Using the SQL Assistant in CMF
+
+When started with `--enable-ollama`, the demo enables `cmf.sql.assistant` and registers the selected model under `cmf.ai.models.local-ollama` with provider `ollama`. Without the flag, the SQL Assistant is disabled.
+
+To use it:
+
+1. Access CMF at http://flink/cmf
+2. Select the `myenv` environment and open *SQL Assistant*
+3. Create a conversation and select the `mypool` compute pool
+4. Choose *AI* mode to describe the query you want, or *SQL* mode to write SQL yourself
+5. Review the proposed SQL before running it
+
+The model endpoint is `http://ollama.ollama.svc.cluster.local:11434`; it needs no API key. Model requests have a 10-minute timeout to accommodate CPU-only inference. The assistant does not provide inline SQL-editor autocomplete, and small models can produce incorrect SQL or invalid responses.
+
+To enable the assistant on an existing CMF installation without recreating the cluster (Ollama must already be running with the selected model pulled):
+
+```console
+helm upgrade cmf confluentinc/confluent-manager-for-apache-flink \
+  --namespace flink --reuse-values --version 2.5.1 \
+  --set cmf.sql.assistant.enabled=true \
+  --set cmf.sql.assistant.model=local-ollama \
+  --set cmf.ai.models.local-ollama.provider=ollama \
+  --set-string cmf.ai.models.local-ollama.model=mistral:latest \
+  --set-string cmf.ai.models.local-ollama.endpoint=http://ollama.ollama.svc.cluster.local:11434 \
+  --set-string cmf.ai.models.local-ollama.timeout=10m
+```
+
+Substitute your selected model if you used `--ollama-model`. See https://docs.confluent.io/cp-flink/current/jobs/sql-statements/sql-assistant.html[the SQL Assistant documentation] for configuration and approval behavior.
+
+Example AI request: "Show me five rows from the orders table."
+
+==== Performance Notes
+
+* Model pulling can take 5-15 minutes depending on model size
+* Smaller models (3B) are faster but lower quality
+* The default Mistral model needs more memory than its download size; the Ollama deployment allows up to 8 GiB
+* Ollama can use up to 6 CPU cores; CPU-only prompt processing, especially with MCP tools, can still take minutes
+* Ollama and AnythingLLM keep models loaded for 30 minutes after requests; changing context settings can still require a reload
+* Select the full model name (for example, `mistral:latest`) in AnythingLLM's LLM and workspace agent settings. Using `mistral` without its tag can produce a misleading "Loading into memory" notification even when the model is already loaded.
+* Larger models (13B+) provide better suggestions but require more memory than the default deployment allows
+* Ollama models are stored in an ephemeral volume (survives container restarts, but not pod replacement)
+* Recommend at least 8 cores and 32GB RAM for optimal performance with larger models
+
+==== Security Note
+
+The current Ollama deployment has no security configured:
+* No authentication required for API access
+* No TLS/SSL encryption
+* Service is exposed as ClusterIP (accessible within the cluster only)
+
+This is suitable for development and testing. For production use, consider implementing:
+* Authentication mechanisms (API keys, OAuth)
+* TLS encryption for API communications
+* Network policies to restrict access
+* RBAC restrictions on Ollama service account
 
 === If running in a restrictive environment
 
@@ -94,7 +229,7 @@ This demo comes with an optional S3 storage based on RustFS.
 
 In order to configure it, point your browser at this URL: http://rustfs/
 
-You can log in with username `admin` and password `admin`.
+You can log in with username `admin` and password `rustfs-secret-key`.
 
 === Kafka connect
 
@@ -130,7 +265,7 @@ CMF artifact uploads are limited to `256MB`, configured by `cmf.artifacts.maxUpl
 
 ```console
 helm upgrade cmf confluentinc/confluent-manager-for-apache-flink \
-  --namespace flink --reuse-values --version 2.5.0 \
+  --namespace flink --reuse-values --version 2.5.1 \
   --set cmf.artifacts.maxUploadSize=256MB
 ```
 

@@ -5,8 +5,9 @@ ports:
   web:
     hostPort: 80
   websecure:
+    hostPort: 443
     expose:
-      enabled: false
+      default: true
   kafka:
     port: 9092
     hostPort: 9092

@@ -23,7 +23,7 @@
     },
     "computePoolDefaults": {
         "clusterSpec": {
-            "image": "confluentinc/cp-flink-sql:2.3-cmf2.5-cp1",
+            "image": "confluentinc/cp-flink-sql:2.3-cmf2.5-cp2",
             "flinkVersion": "v2_3",
             "jobManager": {
                 "resource": {

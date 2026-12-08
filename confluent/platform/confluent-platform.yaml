@@ -7,7 +7,7 @@ spec:
   dataVolumeCapacity: 10G
   image:
     application: docker.io/confluentinc/cp-server:8.4.1
-    init: docker.io/confluentinc/confluent-init-container:3.4.0
+    init: docker.io/confluentinc/confluent-init-container:3.4.1
   replicas: 1
   dependencies:
     metricsClient:
@@ -31,7 +31,7 @@ spec:
   replicas: 1
   image:
     application: docker.io/confluentinc/cp-server:8.4.1
-    init: docker.io/confluentinc/confluent-init-container:3.4.0
+    init: docker.io/confluentinc/confluent-init-container:3.4.1
   listeners:
       external:
         externalAccess:
@@ -111,7 +111,7 @@ spec:
   replicas: 1
   image:
     application: docker.io/confluentinc/cp-server-connect:8.4.1
-    init: docker.io/confluentinc/confluent-init-container:3.4.0
+    init: docker.io/confluentinc/confluent-init-container:3.4.1
   configOverrides:
     server:
       - config.storage.replication.factor=1
@@ -152,7 +152,7 @@ spec:
         confluentHub:
           - name: kafka-connect-datagen
             owner: confluentinc
-            version: latest
+            version: 0.7.4
   dependencies:
       kafka:
         bootstrapEndpoint: http://kafka.confluent.svc.cluster.local:9071
@@ -169,7 +169,7 @@ spec:
   replicas: 1
   image:
     application: docker.io/confluentinc/cp-ksqldb-server:8.4.1
-    init: docker.io/confluentinc/confluent-init-container:3.4.0
+    init: docker.io/confluentinc/confluent-init-container:3.4.1
   dataVolumeCapacity: 10Gi
   internalTopicReplicationFactor: 1
   dependencies:
@@ -200,8 +200,8 @@ metadata:
 spec:
   replicas: 1
   image:
-    application: docker.io/confluentinc/cp-enterprise-control-center-next-gen:2.7.0
-    init: docker.io/confluentinc/confluent-init-container:3.4.0
+    application: docker.io/confluentinc/cp-enterprise-control-center-next-gen:2.7.1
+    init: docker.io/confluentinc/confluent-init-container:3.4.1
   podTemplate:
     probe:
       startup:
@@ -250,11 +250,11 @@ spec:
       url: http://controlcenter.confluent.svc.cluster.local:9093
   services:
     prometheus:
-      image: docker.io/confluentinc/cp-enterprise-prometheus:2.7.0
+      image: docker.io/confluentinc/cp-enterprise-prometheus:2.7.1
       pvc:
         dataVolumeCapacity: 10Gi
     alertmanager:
-      image: docker.io/confluentinc/cp-enterprise-alertmanager:2.7.0
+      image: docker.io/confluentinc/cp-enterprise-alertmanager:2.7.1
 ---
 apiVersion: platform.confluent.io/v1beta1
 kind: SchemaRegistry
@@ -265,7 +265,7 @@ spec:
   replicas: 1
   image:
     application: docker.io/confluentinc/cp-schema-registry:8.4.1
-    init: docker.io/confluentinc/confluent-init-container:3.4.0
+    init: docker.io/confluentinc/confluent-init-container:3.4.1
   dependencies:
     kafka:
       bootstrapEndpoint: kafka.confluent.svc.cluster.local:9071
@@ -288,7 +288,7 @@ spec:
   replicas: 1
   image:
     application: docker.io/confluentinc/cp-kafka-rest:8.4.1
-    init: docker.io/confluentinc/confluent-init-container:3.4.0
+    init: docker.io/confluentinc/confluent-init-container:3.4.1
   dependencies:
     schemaRegistry:
       url: http://schemaregistry.confluent.svc.cluster.local:8081

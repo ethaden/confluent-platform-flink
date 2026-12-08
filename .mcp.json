@@ -1,0 +1,18 @@
+{
+	"mcpServers": {
+		"cp-flink": {
+			"type": "http",
+			"url": "http://flink/cmf/mcp/v1alpha",
+			"tools": [
+				"*"
+			]
+		},
+		"cp": {
+			"type": "http",
+			"url": "http://controlcenter/api/mcp",
+			"tools": [
+				"*"
+			]
+		}
+	}
+}

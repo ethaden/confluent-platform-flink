@@ -1,0 +1,162 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: anythingllm-mcp-servers
+  namespace: anythingllm
+data:
+  anythingllm_mcp_servers.json: |
+    {
+      "mcpServers": {
+        "confluent-platform": {
+          "type": "streamable",
+          "url": "http://controlcenter.confluent.svc.cluster.local:9021/api/mcp"
+        },
+        "cp-flink": {
+          "type": "streamable",
+          "url": "http://cmf-service.flink.svc.cluster.local:80/cmf/mcp/v1alpha1"
+        }
+      }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: anythingllm
+  namespace: anythingllm
+  labels:
+    app: anythingllm
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: anythingllm
+  template:
+    metadata:
+      labels:
+        app: anythingllm
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+      initContainers:
+        - name: seed-mcp-config
+          image: busybox:1.37.0
+          command: ["sh", "-ec"]
+          args:
+            - |
+              mkdir -p /storage/plugins
+              if [ ! -f /storage/plugins/anythingllm_mcp_servers.json ]; then
+                cp /config/anythingllm_mcp_servers.json /storage/plugins/anythingllm_mcp_servers.json
+              fi
+              chown 1000:1000 /storage /storage/plugins /storage/plugins/anythingllm_mcp_servers.json
+          securityContext:
+            runAsUser: 0
+            runAsGroup: 0
+            runAsNonRoot: false
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+              add: ["CHOWN"]
+          volumeMounts:
+            - name: storage
+              mountPath: /storage
+            - name: mcp-config
+              mountPath: /config
+              readOnly: true
+      containers:
+        - name: anythingllm
+          image: mintplexlabs/anythingllm:1.20.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3001
+              protocol: TCP
+          env:
+            - name: STORAGE_DIR
+              value: /app/server/storage
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: anythingllm-auth
+                  key: JWT_SECRET
+            - name: LLM_PROVIDER
+              value: ollama
+            - name: OLLAMA_BASE_PATH
+              value: http://ollama.ollama.svc.cluster.local:11434
+            - name: OLLAMA_MODEL_PREF
+              value: ${OLLAMA_MODEL}
+            - name: OLLAMA_KEEP_ALIVE_TIMEOUT
+              value: "1800"
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              cpu: "2"
+              memory: 4Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+          volumeMounts:
+            - name: storage
+              mountPath: /app/server/storage
+      volumes:
+        - name: storage
+          hostPath:
+            path: /var/lib/anythingllm/storage
+            type: DirectoryOrCreate
+        - name: mcp-config
+          configMap:
+            name: anythingllm-mcp-servers
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: anythingllm
+  namespace: anythingllm
+  labels:
+    app: anythingllm
+spec:
+  type: ClusterIP
+  selector:
+    app: anythingllm
+  ports:
+    - name: http
+      port: 3001
+      targetPort: http
+      protocol: TCP
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: anythingllm-http
+  namespace: anythingllm
+spec:
+  entryPoints:
+    - web
+  routes:
+    - match: Host(`anythingllm`)
+      kind: Rule
+      services:
+        - name: anythingllm
+          port: 3001
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: anythingllm-https
+  namespace: anythingllm
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`anythingllm`)
+      kind: Rule
+      services:
+        - name: anythingllm
+          port: 3001
+  tls: {}
