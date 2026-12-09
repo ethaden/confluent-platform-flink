@@ -5,7 +5,8 @@
     "flinkApplicationDefaults": {
         "spec": {
             "flinkConfiguration": {
-                "taskmanager.numberOfTaskSlots": "2"
+                "taskmanager.numberOfTaskSlots": "2",
+                "execution.checkpointing.savepoint-dir": "s3://cmf-bucket/savepoints"
             },
             "jobManager": {
                 "resource": {

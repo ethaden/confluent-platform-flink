@@ -28,6 +28,8 @@ The application loads its JAR from CMF's RustFS artifact storage. The applicatio
 
 Checkpoints use filesystem storage at `s3://cmf-bucket/checkpoints/orders-statistics-datastreamapi` in the same RustFS instance, using the credentials below. This avoids the default memory-backed checkpoint storage's 5 MiB per-state limit, which the sliding-window state can exceed. The `cmf-bucket` bucket must exist and the credentials must allow reading, writing, listing, and deleting checkpoint objects; `start.sh` provisions the bucket and service account.
 
+The `myenv` application defaults set the savepoint directory to `s3://cmf-bucket/savepoints`. Applications using it need the S3 plugin, endpoint, and credentials configured; this example provides them. This is separate from the checkpoint directory. Updating an existing environment or application can affect running jobs; verify their upgrade and recovery settings before applying changes.
+
 `start.sh` creates the `flink` service account and grants it namespace-scoped permissions to manage TaskManager pods and Flink ConfigMaps, and to read the JobManager Deployment when setting TaskManager pod owner references. For an existing cluster, run this from the repository root:
 
 ```console
