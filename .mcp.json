@@ -2,17 +2,24 @@
 	"mcpServers": {
 		"cp-flink": {
 			"type": "http",
-			"url": "http://flink/cmf/mcp/v1alpha",
+			"url": "http://flink/cmf/mcp/v1alpha1",
 			"tools": [
 				"*"
 			]
 		},
 		"cp": {
 			"type": "http",
-			"url": "http://controlcenter/api/mcp",
+			"url": "http://mcp-confluent/mcp",
 			"tools": [
 				"*"
-			]
+			],
+			"env": {
+				"CP_DEFAULT_CONNECTION": "local-cp",
+				"KAFKA_BOOTSTRAP_SERVERS": "kafka:9092",
+				"SCHEMA_REGISTRY_URL": "http://schemaregistry:8081",
+				"CLUSTER_ID": "local-cp",
+				"ENVIRONMENT_ID": "local-cp"
+			}
 		}
 	}
 }

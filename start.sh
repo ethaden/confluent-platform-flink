@@ -3,7 +3,10 @@ set -e
 
 # Configuration
 ENABLE_OLLAMA=false
-OLLAMA_MODEL="mistral:latest"
+# Mistral requires lots of memory, at least 8GB for the pod to run properly.
+#OLLAMA_MODEL="mistral:latest"
+# As alternative, use qwen3.5:2b
+OLLAMA_MODEL="qwen3.5:2b"
 OLLAMA_NAMESPACE="ollama"
 
 # Parse command line arguments
@@ -21,7 +24,7 @@ while [[ $# -gt 0 ]]; do
       echo "Unknown option: $1"
       echo "Usage: $0 [OPTIONS]"
       echo "  --enable-ollama       Enable Ollama deployment in Kubernetes"
-      echo "  --ollama-model MODEL  Ollama model to use (default: mistral:latest)"
+      echo "  --ollama-model MODEL  Ollama model to use (default: qwen3.5:2b)"
       exit 1
       ;;
   esac
@@ -238,10 +241,17 @@ fi
 # Create the orders input and statistics output topics, and the datagen connector
 kubectl apply -f kubernetes/k8s-connector-datagen-orders.yaml
 
-# Deploy AnythingLLM with the native CP and CP-Flink MCP servers when Ollama is enabled
+# Deploy the Confluent MCP server and AnythingLLM when Ollama is enabled
 if [ "$ENABLE_OLLAMA" = true ]; then
   ANYTHINGLLM_NAMESPACE="anythingllm"
   kubectl create namespace "$ANYTHINGLLM_NAMESPACE" --dry-run=client -o yaml | kubectl apply -f -
+
+  docker build \
+    --file kubernetes/mcp-confluent.Dockerfile \
+    --tag mcp-confluent:1.6.1 .
+  kind load docker-image mcp-confluent:1.6.1
+  kubectl apply -f kubernetes/k8s-mcp-confluent.yaml
+  kubectl rollout status deployment/mcp-confluent -n "$ANYTHINGLLM_NAMESPACE" --timeout=5m
 
   if ! kubectl get secret anythingllm-auth -n "$ANYTHINGLLM_NAMESPACE" >/dev/null 2>&1; then
     kubectl create secret generic anythingllm-auth \

@@ -1,0 +1,131 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mcp-confluent-config
+  namespace: anythingllm
+data:
+  config.yaml: |
+    server:
+      transports:
+        - http
+      log_level: info
+      do_not_track: true
+      http:
+        port: 8080
+        host: "0.0.0.0"
+        mcp_endpoint: "/mcp"
+      auth:
+        disabled: true
+        allowed_hosts:
+          - mcp-confluent
+          - mcp-confluent.anythingllm
+          - mcp-confluent.anythingllm.svc
+          - mcp-confluent.anythingllm.svc.cluster.local
+    connections:
+      local-cp:
+        type: direct
+        description: "Local Confluent Platform"
+        kafka:
+          bootstrap_servers: "kafka.confluent.svc.cluster.local:9071"
+        schema_registry:
+          endpoint: "http://schemaregistry.confluent.svc.cluster.local:8081"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcp-confluent
+  namespace: anythingllm
+  labels:
+    app: mcp-confluent
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mcp-confluent
+  template:
+    metadata:
+      labels:
+        app: mcp-confluent
+    spec:
+      containers:
+        - name: mcp-confluent
+          image: mcp-confluent:1.6.1
+          imagePullPolicy: IfNotPresent
+          args:
+            - --config
+            - /config/config.yaml
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          readinessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: config
+              mountPath: /config
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: mcp-confluent-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mcp-confluent
+  namespace: anythingllm
+  labels:
+    app: mcp-confluent
+spec:
+  type: ClusterIP
+  selector:
+    app: mcp-confluent
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mcp-confluent
+  namespace: anythingllm
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: web
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: mcp-confluent
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: mcp-confluent
+                port:
+                  number: 8080

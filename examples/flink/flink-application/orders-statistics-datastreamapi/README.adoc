@@ -28,7 +28,7 @@ The application loads its JAR from CMF's RustFS artifact storage. The applicatio
 
 Checkpoints use filesystem storage at `s3://cmf-bucket/checkpoints/orders-statistics-datastreamapi` in the same RustFS instance, using the credentials below. This avoids the default memory-backed checkpoint storage's 5 MiB per-state limit, which the sliding-window state can exceed. The `cmf-bucket` bucket must exist and the credentials must allow reading, writing, listing, and deleting checkpoint objects; `start.sh` provisions the bucket and service account.
 
-`start.sh` grants the `flink` service account namespace-scoped permissions to manage TaskManager pods and Flink ConfigMaps, and to read the JobManager Deployment when setting TaskManager pod owner references. For an existing cluster, run this from the repository root:
+`start.sh` creates the `flink` service account and grants it namespace-scoped permissions to manage TaskManager pods and Flink ConfigMaps, and to read the JobManager Deployment when setting TaskManager pod owner references. For an existing cluster, run this from the repository root:
 
 ```console
 kubectl apply -f kubernetes/k8s-flink-application-rbac.yaml
@@ -40,7 +40,7 @@ kubectl auth can-i get deployments.apps/orders-statistics-datastreamapi \
   --namespace flink-my-environment
 ```
 
-Both permission checks should print `yes`. Missing permissions cause Kubernetes `403 Forbidden` errors; a subsequent `Trying to access closed classloader` error during shutdown can be secondary to that failure.
+Both permission checks should print `yes`. Missing permissions cause Kubernetes `403 Forbidden` errors; a subsequent `Trying to access closed classloader` error during shutdown can be secondary to that failure. Permission checks alone do not verify that the service account exists.
 
 `start.sh` creates the `rustfs-s3-credentials` secret for the Flink pods. For an existing cluster where the secret is missing, export `AWS_ACCESS_KEY_ID_CMF` and `AWS_SECRET_ACCESS_KEY_CMF` in your current shell, then create it in the application namespace:
 

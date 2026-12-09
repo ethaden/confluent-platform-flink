@@ -7,9 +7,9 @@ data:
   anythingllm_mcp_servers.json: |
     {
       "mcpServers": {
-        "confluent-platform": {
+        "mcp-confluent": {
           "type": "streamable",
-          "url": "http://controlcenter.confluent.svc.cluster.local:9021/api/mcp"
+          "url": "http://mcp-confluent:8080/mcp"
         },
         "cp-flink": {
           "type": "streamable",
@@ -49,10 +49,13 @@ spec:
           command: ["sh", "-ec"]
           args:
             - |
+              chown 0:0 /storage
               mkdir -p /storage/plugins
-              if [ ! -f /storage/plugins/anythingllm_mcp_servers.json ]; then
-                cp /config/anythingllm_mcp_servers.json /storage/plugins/anythingllm_mcp_servers.json
+              chown 0:0 /storage/plugins
+              if [ -f /storage/plugins/anythingllm_mcp_servers.json ]; then
+                chown 0:0 /storage/plugins/anythingllm_mcp_servers.json
               fi
+              cp /config/anythingllm_mcp_servers.json /storage/plugins/anythingllm_mcp_servers.json
               chown 1000:1000 /storage /storage/plugins /storage/plugins/anythingllm_mcp_servers.json
           securityContext:
             runAsUser: 0

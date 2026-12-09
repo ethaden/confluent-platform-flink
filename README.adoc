@@ -35,8 +35,8 @@ Alternatively, you can just run a subset of the available components.
 Please make sure to have these lines in your /etc/hosts file, though:
 
 ```console
-127.0.0.1   kafka mds schemaregistry flink controlcenter ksqldb rustfs prometheus anythingllm
-::1         kafka mds schemaregistry flink controlcenter ksqldb rustfs prometheus anythingllm
+127.0.0.1   kafka mds schemaregistry flink controlcenter ksqldb rustfs prometheus anythingllm mcp-confluent
+::1         kafka mds schemaregistry flink controlcenter ksqldb rustfs prometheus anythingllm mcp-confluent
 ```
 
 == Setting up the infrastructure
@@ -50,7 +50,7 @@ kubectl get pods
 [[with-ollama-and-anythingllm]]
 === With Ollama and AnythingLLM
 
-The setup script supports optional deployment of Ollama and the AnythingLLM web frontend. AnythingLLM uses the selected Ollama model and is preconfigured with the native Confluent Platform and CP-Flink MCP servers.
+The setup script supports optional deployment of Ollama and the AnythingLLM web frontend. It also deploys Confluent's `@confluentinc/mcp-confluent` server for local Kafka and Schema Registry tools, alongside the CP-Flink MCP server.
 
 To deploy with Ollama, use the `--enable-ollama` flag:
 
@@ -62,8 +62,9 @@ This will:
 * Deploy an Ollama instance in the `ollama` namespace
 * Pull the default model (`mistral:latest`, ~7B parameters); Ollama requests 6 GiB and has an 8 GiB memory limit to load it
 * Create an internal Kubernetes service for Ollama at: `http://ollama.ollama.svc.cluster.local:11434`
+* Expose the Confluent MCP server through Traefik at `http://mcp-confluent/mcp` (no MCP authentication; local demo use only)
 * Deploy AnythingLLM in the `anythingllm` namespace, available at `http://anythingllm` and `https://anythingllm`
-* Preconfigure the Control Center MCP server and the CMF MCP server; CP-Flink write tools are enabled
+* Preconfigure the Confluent MCP server and CMF MCP server in AnythingLLM; CP-Flink write tools are enabled
 * Enable CMF's SQL Assistant with the selected Ollama model and its internal Kubernetes endpoint
 
 **Note**: The SQL Assistant is a preview feature in CMF 2.5.1. The AnythingLLM HTTPS route uses Traefik's default certificate, which is not trusted by browsers.
